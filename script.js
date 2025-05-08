@@ -4,9 +4,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const engineVolume_input = document.getElementById('engineVolume');
     const carAge_select = document.getElementById('carAge');
     const fobKoreaKRW_input = document.getElementById('fobKoreaKRW');
-    const freightKRW_input = document.getElementById('freightKRW');
     const sanctionedCarText_span = document.getElementById('sanctionedCarText');
-
     const eurRubRate_input = document.getElementById('eurRubRate');
     const usdKrwRate_input = document.getElementById('usdKrwRate');
     const usdRubRate_input = document.getElementById('usdRubRate');
@@ -205,7 +203,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const engineVolume = parseLocaleNumber_(engineVolume_input.value);
         const carAge_val = carAge_select.value;
         const fobKoreaKRW_val = parseLocaleNumber_(fobKoreaKRW_input.value);
-        const freightKRW_val = parseLocaleNumber_(freightKRW_input.value);
 
         const eurRubRate_val = parseLocaleNumber_(eurRubRate_input.value);
         const usdKrwRate_val = parseLocaleNumber_(usdKrwRate_input.value);
@@ -224,7 +221,7 @@ document.addEventListener('DOMContentLoaded', function () {
         additionalKoreaCostsKRW_span.textContent = formatCurrency(additionalKoreaCosts, '₩');
 
         // 3. Calculate total car price in KRW for customs
-        const totalCarPriceKRW_for_customs_val = carPriceKRW + fobKoreaKRW_val + freightKRW_val + additionalKoreaCosts;
+        const totalCarPriceKRW_for_customs_val = carPriceKRW + fobKoreaKRW_val + additionalKoreaCosts;
         totalCarPriceKRWForCustoms_span.textContent = formatCurrency(totalCarPriceKRW_for_customs_val, '₩');
 
         // 4. Convert to USD and RUB for customs base
