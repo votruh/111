@@ -1,0 +1,172 @@
+/**
+ * Вспомогательная функция для очистки и преобразования значения в число.
+ * @param {*} value Значение из ячейки.
+ * @return {number} Числовое значение или NaN, если преобразование невозможно.
+ */
+function parseLocaleNumber_(value) {
+  if (typeof value === 'number') {
+    return value; // Уже число, возвращаем как есть
+  }
+  var s = String(value); // Преобразуем в строку
+  // Удаляем все пробелы (разделители разрядов) и символ валюты, если есть
+  s = s.replace(/[\s₩₽$€]/g, '');
+  // Заменяем запятую на точку для десятичного разделителя
+  s = s.replace(',', '.');
+  // Пытаемся преобразовать в число
+  var num = parseFloat(s);
+  return isNaN(num) ? NaN : num; // Возвращаем число или NaN
+}
+
+
+/**
+ * Рассчитывает таможенные платежи для физических лиц, авто из Кореи.
+ * БАЗА ДЛЯ ПОШЛИНЫ/СБОРА = Цена авто (A4) / Курс(USD/KRW) * Курс(USD/RUB).
+ * Учитывает повышенные коэффициенты утильсбора для двигателей > 3000 см3.
+ *
+ * @param {number|string} carPriceKRW_input Стоимость авто в Корейских Вонах (из ячейки типа A4).
+ * @param {number|string} engineVolume_input Объем двигателя в см3 (из ячейки типа A7).
+ * @param {string} ageCategory Категория возраста (из ячейки типа A10).
+ * @param {number|string} usdKrwRate_input Курс USD/KRW (из ячейки типа G13).
+ * @param {number|string} usdRubRate_input Курс USD/RUB (из ячейки типа I13).
+ * @param {number|string} eurRubRate_input Курс EUR/RUB (из ячейки типа E13).
+ * @return A 2D array with [duty], [utilizationFee], [customsFee] in RUB. Порядок: [Пошлина], [Утильсбор], [Сбор за оформление].
+ * @customfunction
+ */
+function CALCULATE_KOREAN_CAR_FEES_VIA_USD(carPriceKRW_input, engineVolume_input, ageCategory, usdKrwRate_input, usdRubRate_input, eurRubRate_input) {
+  var duty = 0;
+  var customsFee = 0;
+  var utilizationFee = 0;
+
+  // --- ОЧИСТКА И ПРЕОБРАЗОВАНИЕ ВСЕХ ЧИСЛОВЫХ ВХОДОВ ---
+  var carPriceKRW = parseLocaleNumber_(carPriceKRW_input);
+  var engineVolume = parseLocaleNumber_(engineVolume_input);
+  var usdKrwRate = parseLocaleNumber_(usdKrwRate_input);
+  var usdRubRate = parseLocaleNumber_(usdRubRate_input);
+  var eurRubRate = parseLocaleNumber_(eurRubRate_input);
+  // --- КОНЕЦ ОЧИСТКИ ---
+
+  // --- Валидация и подготовка (используем очищенные значения) ---
+  var essentialInputs = [carPriceKRW, engineVolume, usdKrwRate, usdRubRate, eurRubRate];
+   for (var i = 0; i < essentialInputs.length; i++) {
+    // Проверяем, что после очистки это действительно числа и они > 0 (кроме объема для электро, но мы это проверяем отдельно)
+    if (isNaN(essentialInputs[i])) {
+       return [["Ошибка: некорректные числовые данные (проверьте формат цены/объема/курсов)"], [0], [0]];
+     }
+   }
+   // Отдельные проверки на > 0
+   if (carPriceKRW <= 0) return [["Ошибка: стоимость авто"], [0], [0]];
+   if (engineVolume <= 0 && ageCategory !== "Электро") return [["Ошибка: объем двигателя"], [0], [0]];
+   if (usdKrwRate <= 0 || usdRubRate <= 0 || eurRubRate <= 0) return [["Ошибка: курсы валют"], [0], [0]];
+
+
+  // --- РАСЧЕТ БАЗЫ ДЛЯ ПОШЛИН И СБОРОВ (ПО ВАШЕЙ ФОРМУЛЕ: KRW -> USD -> RUB) ---
+  var customsValueRUB_Base = (carPriceKRW / usdKrwRate) * usdRubRate;
+  var customsValueEUR_Base = customsValueRUB_Base / eurRubRate;
+  // --- КОНЕЦ РАСЧЕТА БАЗЫ ---
+
+
+  var ageCode;
+  if (ageCategory === "от 1 до 3 лет") ageCode = '1';
+  else if (ageCategory === "от 3 до 5 лет") ageCode = '2';
+  else if (ageCategory === "более 5 лет") ageCode = '3';
+  else return [["Ошибка: категория возраста"], [0], [0]];
+
+  // --- 1. Расчет Таможенной пошлины (ИСПОЛЬЗУЕТ customsValueEUR_Base и очищенный engineVolume, eurRubRate) ---
+  // !!! ВНИМАНИЕ: ВСЕ СТАВКИ И ПОРОГИ ПОШЛИН НИЖЕ НУЖНО ПРОВЕРИТЬ НА АКТУАЛЬНОСТЬ !!!
+  switch (ageCode) {
+    case '1': // Менее 3 лет
+      if (customsValueEUR_Base <= 8500) {
+        duty = Math.max(2.5 * eurRubRate * engineVolume, customsValueEUR_Base * eurRubRate * 0.54);
+      } else if (customsValueEUR_Base <= 16700) {
+        duty = Math.max(3.5 * eurRubRate * engineVolume, customsValueEUR_Base * eurRubRate * 0.48);
+      } else if (customsValueEUR_Base <= 42300) {
+        duty = Math.max(5.5 * eurRubRate * engineVolume, customsValueEUR_Base * eurRubRate * 0.48);
+      } else if (customsValueEUR_Base <= 84500) {
+        duty = Math.max(7.5 * eurRubRate * engineVolume, customsValueEUR_Base * eurRubRate * 0.48);
+      } else if (customsValueEUR_Base <= 169000) {
+        duty = Math.max(15 * eurRubRate * engineVolume, customsValueEUR_Base * eurRubRate * 0.48);
+      } else {
+        duty = Math.max(20 * eurRubRate * engineVolume, customsValueEUR_Base * eurRubRate * 0.48);
+      }
+      break;
+    case '2': // От 3 до 5 лет
+      if (engineVolume <= 1000) duty = 1.5 * eurRubRate * engineVolume;
+      else if (engineVolume <= 1500) duty = 1.7 * eurRubRate * engineVolume;
+      else if (engineVolume <= 1800) duty = 2.5 * eurRubRate * engineVolume;
+      else if (engineVolume <= 2300) duty = 2.7 * eurRubRate * engineVolume;
+      else if (engineVolume <= 3000) duty = 3.0 * eurRubRate * engineVolume;
+      else duty = 3.6 * eurRubRate * engineVolume;
+      break;
+    case '3': // Более 5 лет
+      if (engineVolume <= 1000) duty = 3.0 * eurRubRate * engineVolume;
+      else if (engineVolume <= 1500) duty = 3.2 * eurRubRate * engineVolume;
+      else if (engineVolume <= 1800) duty = 3.5 * eurRubRate * engineVolume;
+      else if (engineVolume <= 2300) duty = 4.8 * eurRubRate * engineVolume;
+      else if (engineVolume <= 3000) duty = 5.0 * eurRubRate * engineVolume;
+      else duty = 5.7 * eurRubRate * engineVolume;
+      break;
+  }
+
+  // --- 2. Расчет Сбора за таможенное оформление (ИСПОЛЬЗУЕТ customsValueRUB_Base) ---
+  // АКТУАЛИЗИРОВАНО по Постановлению Правительства от 28.11.2024 N 1637 (с 01.01.2025)
+  if (customsValueRUB_Base <= 200000) {
+    customsFee = 1067;
+  } else if (customsValueRUB_Base <= 450000) {
+    customsFee = 2134;
+  } else if (customsValueRUB_Base <= 1200000) {
+    customsFee = 4269;
+  } else if (customsValueRUB_Base <= 2700000) {
+    customsFee = 11746;
+  } else if (customsValueRUB_Base <= 4200000) {
+    customsFee = 16524;
+  } else if (customsValueRUB_Base <= 5500000) {
+    customsFee = 21344;
+  } else if (customsValueRUB_Base <= 7000000) {
+    customsFee = 27540;
+  } else if (customsValueRUB_Base <= 8000000) {
+    customsFee = 30000;
+  } else if (customsValueRUB_Base <= 9000000) {
+    customsFee = 30000;
+  } else if (customsValueRUB_Base <= 10000000) {
+    customsFee = 30000;
+  } else { // свыше 10000000 руб. и более
+    customsFee = 30000;
+  }
+
+
+  // --- 3. Расчет Утилизационного сбора (использует очищенный engineVolume) ---
+  // ПРОВЕРИТЬ АКТУАЛЬНОСТЬ базовой ставки и коэффициентов!
+  var baseUtilizationRate = 20000;
+  var utilizationCoefficient = 0;
+
+  if (ageCode === '1') { // Менее 3 лет
+    if (engineVolume <= 3000) {
+      utilizationCoefficient = 0.17;
+    } else if (engineVolume > 3000 && engineVolume <= 3500) {
+      utilizationCoefficient = 107.67;
+    } else { // свыше 3500 см3
+      utilizationCoefficient = 137.11;
+    }
+  } else { // От 3 лет и старше
+    if (engineVolume <= 3000) {
+      utilizationCoefficient = 0.26;
+    } else if (engineVolume > 3000 && engineVolume <= 3500) {
+      utilizationCoefficient = 164.84;
+    } else { // свыше 3500 см3
+      utilizationCoefficient = 180.24;
+    }
+  }
+  utilizationFee = baseUtilizationRate * utilizationCoefficient;
+
+  // Округление
+  duty = Math.round(duty * 100) / 100;
+  customsFee = Math.round(customsFee * 100) / 100;
+  utilizationFee = Math.round(utilizationFee * 100) / 100;
+
+  // --- Возвращаем результат в порядке: [Пошлина], [Утильсбор], [Сбор за оформление] ---
+  return [
+    [duty],
+    [utilizationFee],
+    [customsFee]
+  ];
+}
