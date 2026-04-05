@@ -3,123 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Калькулятор таможенных сборов</title>
-    <link rel="stylesheet" href="style.css"> // <!-- ВОТ ЭТА СТРОКА -->
+    <title>Калькулятор</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="calculator-container">
-        <h1>Калькулятор расчета таможенного сбора</h1>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="btn btn-clear" onclick="clearAll()">C</button>
+            <button class="btn btn-clear" onclick="clearEntry()">CE</button>
+            <button class="btn btn-operator" onclick="inputOperator('%')">%</button>
+            <button class="btn btn-operator" onclick="inputOperator('/')">÷</button>
 
-        <section class="input-section card">
-            <h2>Исходные данные</h2>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="carPriceKRW">Стоимость авто в KRW:</label>
-                    <input type="text" id="carPriceKRW" value="31800000">
-                </div>
-                <div class="form-group">
-                    <label for="engineVolume">Объём двигателя (см³):</label>
-                    <input type="text" id="engineVolume" value="2497">
-                </div>
-                <div class="form-group">
-                    <label for="carAge">Возраст авто:</label>
-                    <select id="carAge">
-                        <option value="от 3 до 5 лет" selected>от 3 до 5 лет</option>
-                        <option value="от 1 до 3 лет">от 1 до 3 лет</option>
-                        <option value="более 5 лет">более 5 лет</option>
-                    </select>
-                </div>
-                 <div class="form-group">
-                    <label for="fobKoreaKRW">Расходы FOB по Корее (KRW):</label>
-                    <input type="text" id="fobKoreaKRW" value="2000000">
-                </div>
-                <div class="form-group sanction-status">
-                    <span id="sanctionedCarText" class="sanctioned-text" style="display:none;">Санкционный авто</span>
-                </div>
-            </div>
-        </section>
+            <button class="btn" onclick="inputDigit('7')">7</button>
+            <button class="btn" onclick="inputDigit('8')">8</button>
+            <button class="btn" onclick="inputDigit('9')">9</button>
+            <button class="btn btn-operator" onclick="inputOperator('*')">×</button>
 
-        <section class="rates-section card">
-            <h2>Курсы валют</h2>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="eurRubRate">EUR / RUB:</label>
-                    <input type="text" id="eurRubRate" value="92">
-                </div>
-                <div class="form-group">
-                    <label for="usdKrwRate">USD / KRW:</label>
-                    <input type="text" id="usdKrwRate" value="1398">
-                </div>
-                <div class="form-group">
-                    <label for="usdRubRate">USD / RUB:</label>
-                    <input type="text" id="usdRubRate" value="82">
-                </div>
-                 <div class="form-group">
-                    <label>KRW / RUB (расчетный):</label>
-                    <span id="krwRubRateDisplay" class="calculated-rate">0.00</span>
-                </div>
-            </div>
-        </section>
+            <button class="btn" onclick="inputDigit('4')">4</button>
+            <button class="btn" onclick="inputDigit('5')">5</button>
+            <button class="btn" onclick="inputDigit('6')">6</button>
+            <button class="btn btn-operator" onclick="inputOperator('-')">−</button>
 
-        <section class="results-section">
-            <div class="card">
-                <h2>Расчет стоимости в Корее и для таможни</h2>
-                <p>Дополнительные расходы (санкции) (KRW): <span id="additionalKoreaCostsKRW" class="result-value">₩0</span></p>
-                <p>Общая стоимость авто в KRW (для таможни): <span id="totalCarPriceKRWForCustoms" class="result-value">₩0</span></p>
-                <p>Общая стоимость авто в USD (для таможни): <span id="totalCarPriceUSDForCustoms" class="result-value">$0</span></p>
-                <p>Общая стоимость авто в RUB (для таможни): <span id="totalCarPriceRUBForCustoms" class="result-value">₽0</span></p>
-            </div>
+            <button class="btn" onclick="inputDigit('1')">1</button>
+            <button class="btn" onclick="inputDigit('2')">2</button>
+            <button class="btn" onclick="inputDigit('3')">3</button>
+            <button class="btn btn-operator" onclick="inputOperator('+')">+</button>
 
-            <div class="card">
-                <h2>Таможенные платежи</h2>
-                <p>Таможенная пошлина (RUB): <span id="customsDuty" class="result-value">₽0</span></p>
-                <p>Утилизационный сбор (RUB): <span id="utilizationFee" class="result-value">₽0</span></p>
-                <p>Таможенное оформление (RUB): <span id="customsProcessingFee" class="result-value">₽0</span></p>
-                <p><strong>Итого таможенные платежи (RUB):</strong> <span id="totalCustomsPayments" class="result-value strong-result">₽0</span></p>
-            </div>
-
-            <div class="card">
-                <h2>Стоимость автомобиля по прибытию во Владивосток</h2>
-                <p>Стоимость авто (RUB) + Таможенные платежи (RUB): <span id="carPriceInVladivostokArrival" class="result-value strong-result">₽0</span></p>
-            </div>
-            
-            <div class="card">
-                <h2>Сопутствующие расходы во Владивостоке</h2>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="brokerServices">Услуги брокера + СВХ, ЭСБКТС, ЭПТС (RUB):</label>
-                        <input type="text" id="brokerServices" value="65000">
-                    </div>
-                    <div class="form-group">
-                        <label for="notaryServices">Заверение копии паспорта (RUB):</label>
-                        <input type="text" id="notaryServices" value="1000">
-                    </div>
-                    <div class="form-group">
-                        <label for="courierServices">Отправка документов (RUB):</label>
-                        <input type="text" id="courierServices" value="1500">
-                    </div>
-                    <div class="form-group">
-                        <label for="agentServices">Услуги агента (RUB):</label>
-                        <input type="text" id="agentServices" value="50000">
-                    </div>
-                    <div class="form-group">
-                        <label for="unexpectedCosts">Непредвиденные расходы (RUB):</label>
-                        <input type="text" id="unexpectedCosts" value="0">
-                    </div>
-                </div>
-                <p><strong>Итого сопутствующие расходы (RUB):</strong> <span id="totalAssociatedCostsVladivostok" class="result-value strong-result">₽0</span></p>
-            </div>
-
-            <div class="card">
-                <h2>Итоговая стоимость</h2>
-                <p>Стоимость автомобиля во Владивостоке (RUB): <span id="carPriceInVladivostokTotal" class="result-value strong-result">₽0</span></p>
-                <div class="form-group">
-                    <label for="deliveryToCity">Доставка до Вашего города (RUB):</label>
-                    <input type="text" id="deliveryToCity" value="250000">
-                </div>
-                <p class="final-total"><strong>Стоимость автомобиля в Вашем городе (RUB):</strong> <span id="finalCarPriceInYourCity" class="result-value very-strong-result">₽0</span></p>
-            </div>
-        </section>
+            <button class="btn btn-zero" onclick="inputDigit('0')">0</button>
+            <button class="btn" onclick="inputDot()">.</button>
+            <button class="btn btn-equals" onclick="calculate()">=</button>
+        </div>
     </div>
     <script src="script.js"></script>
 </body>
